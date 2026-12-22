@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "./components.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    /* Width of the main content column; the dock and tab bar line up with it. */
+    --col-w: 640px;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+    /* Keyboard focus scrolls clear of the fixed tab bar / dock / footer. */
+    scroll-padding-top: calc(72px + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, a, label, select, [role="checkbox"], [role="switch"] {
+    touch-action: manipulation;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="checkbox"]:focus-visible,
+  [role="switch"]:focus-visible {
+    outline: 3px solid var(--accent, #2563eb);
+    outline-offset: 2px;
+  }
+}
