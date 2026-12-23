@@ -2,6 +2,8 @@ import { BedDouble, Car, Mail, MapPin, Plane, Plus, Ticket, TrainFront } from 'l
 import { Link } from 'react-router';
 import type { ItineraryItem, ItineraryType } from '../../shared/types';
 import { localDateTime } from '../lib/format';
+import { stayDates } from '../lib/stays';
+import HotelPhoto from './HotelPhoto';
 
 const TYPE_ICON = { flight: Plane, lodging: BedDouble, car: Car, train: TrainFront, ticket: Ticket, other: MapPin } as const;
 export const ITINERARY_TYPE_LABEL: Record<ItineraryType, string> = {
@@ -21,6 +23,8 @@ export function itineraryTitle(i: ItineraryItem): string {
 }
 
 function subOf(i: ItineraryItem): string {
+  const dates = stayDates(i);
+  if (dates) return dates;
   const parts: string[] = [];
   if (i.startAt) parts.push(localDateTime(i.startAt, i.startTz));
   if (isRoute(i)) {
@@ -32,7 +36,7 @@ function subOf(i: ItineraryItem): string {
   return parts.join(' · ');
 }
 
-/** Itinerary in time order; each line opens its form, the last line adds a new one. */
+/** Itinerary in time order; a stay opens its own page, other lines open their form, the last line adds a new one. */
 export default function ItineraryCard({ tripId, items }: { tripId: string; items: ItineraryItem[] }) {
   return (
     <section className="card" aria-labelledby="itinerary-title">
@@ -45,10 +49,14 @@ export default function ItineraryCard({ tripId, items }: { tripId: string; items
         const Icon = TYPE_ICON[i.type];
         const sub = subOf(i);
         return (
-          <Link key={i.id} className="it-row" to={`/trips/${tripId}/itinerary/${i.id}`}>
-            <span className="it-ic">
-              <Icon className="i" aria-hidden="true" />
-            </span>
+          <Link key={i.id} className="it-row" to={`/trips/${tripId}/${i.type === 'lodging' ? 'stays' : 'itinerary'}/${i.id}`}>
+            {i.type === 'lodging' ? (
+              <HotelPhoto src={i.imageUrl} alt="" className="it-photo" />
+            ) : (
+              <span className="it-ic">
+                <Icon className="i" aria-hidden="true" />
+              </span>
+            )}
             <span className="it-text">
               <span className="it-title">{itineraryTitle(i)}</span>
               {sub ? <span className="it-sub">{sub}</span> : null}

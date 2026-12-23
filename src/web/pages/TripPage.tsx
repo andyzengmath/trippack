@@ -10,9 +10,11 @@ import ItineraryCard from '../components/ItineraryCard';
 import MeSwitcher from '../components/MeSwitcher';
 import PackingCard from '../components/PackingCard';
 import { useOwner } from '../components/RequireAuth';
+import StayCard from '../components/StayCard';
 import TripHero from '../components/TripHero';
 import { monthDay } from '../lib/format';
 import { useItemActions } from '../lib/itemActions';
+import { featuredStay } from '../lib/stays';
 import { type TodoRow, buildTripView } from '../lib/tripView';
 import { useCheckToggle } from '../lib/useCheckToggle';
 import { usePressFor } from '../lib/useLongPress';
@@ -75,6 +77,7 @@ export default function TripPage() {
     if (item) void actions.patch(item, { toBuy: false }, { message: `「${item.name}」买好了`, undo: { toBuy: true } });
   }
   const editItem = sheet?.mode === 'edit' ? detail.items.find((i) => i.id === sheet.itemId) : undefined;
+  const featured = featuredStay(detail.itinerary, new Date());
 
   return (
     <main data-theme={detail.theme} data-ready="" className="trip-page dock-page min-h-dvh bg-bg">
@@ -82,6 +85,7 @@ export default function TripPage() {
         <div className="trip-col">
           <TripHero detail={detail} onBack={() => navigate('/')} onEdit={() => navigate(`/trips/${id}/edit`)} />
           <MeSwitcher travelers={detail.travelers} value={me} onChange={setChosenMe} />
+          {featured ? <StayCard tripId={id} featured={featured} /> : null}
           <ItineraryCard tripId={id} items={view.itinerary} />
           <BeforeCard
             rows={view.before.rows}

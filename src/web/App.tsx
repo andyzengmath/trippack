@@ -12,6 +12,7 @@ import NewTripPage from './pages/NewTripPage';
 import ReturnPage from './pages/ReturnPage';
 import SettingsPage from './pages/SettingsPage';
 import SetupPage from './pages/SetupPage';
+import StayPage from './pages/StayPage';
 import TripEditPage from './pages/TripEditPage';
 import TripPage from './pages/TripPage';
 import TripsPage from './pages/TripsPage';
@@ -103,6 +104,7 @@ export const routes: RouteObject[] = [
               { path: '/trips/:id', element: <TripPage /> },
               { path: '/trips/:id/edit', element: <TripEditPage /> },
               { path: '/trips/:id/return', element: <ReturnPage /> },
+              { path: '/trips/:id/stays/:itemId', element: <StayPage /> },
               { path: '/trips/:id/itinerary/new', element: <ItineraryFormPage /> },
               { path: '/trips/:id/itinerary/:itemId', element: <ItineraryFormPage /> },
             ],

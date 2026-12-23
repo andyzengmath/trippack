@@ -385,6 +385,86 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- hotel stays ---------- */
+@layer components {
+  /* Photo over the theme gradient and bed icon, stacked in one grid cell so nothing here is positioned. */
+  .hotel-photo { display: grid; flex: none; overflow: hidden; background: linear-gradient(135deg, var(--sky), var(--accent-soft)), var(--surface); color: var(--accent); }
+  .hotel-photo > * { grid-area: 1 / 1; }
+  .hotel-photo > .i { place-self: center; width: 40px; height: 40px; stroke-width: 1.5; }
+  .hotel-photo > img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; color: transparent; }
+  .it-photo { width: 52px; height: 52px; border-radius: 12px; }
+  .it-photo > .i { width: 22px; height: 22px; stroke-width: 2; }
+  /* Icons take the photo's width, so every line's text starts at the same place. */
+  .card:has(.it-photo) .it-ic { margin-inline: 7px; }
+
+  .stay-card { position: relative; transition: transform .1s ease; }
+  .stay-card:has(.stay-cap:active) { transform: scale(.985); }
+  .stay-hero { display: grid; }
+  .stay-hero > * { grid-area: 1 / 1; min-width: 0; }
+  .stay-card-photo { width: 100%; aspect-ratio: 16 / 9; }
+  .stay-card-photo > .i { margin-bottom: 48px; }
+  .stay-card-photo.empty { aspect-ratio: 5 / 2; }
+  /* The text sits only where the scrim is at least .62 black: white on it is 5.9:1 even over a white photo. */
+  .stay-cap { align-self: end; padding: 56px 16px 14px; color: #fff; text-decoration: none; background: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,.62) 52px, rgba(0,0,0,.74) 100%); -webkit-tap-highlight-color: transparent; }
+  .stay-cap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .stay-cap:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  /* No photo (or a broken one): plain text on the theme gradient, no scrim. */
+  .stay-hero:not(:has(img)) .stay-cap { background: none; color: var(--ink); }
+  .stay-hero:not(:has(img)) .stay-status { color: var(--ink-2); }
+  .stay-hero:not(:has(img)) .stay-cap:focus-visible { outline-color: var(--accent); }
+  .stay-status { display: block; font-size: 14px; font-weight: 600; }
+  .stay-cap h2 { margin: 2px 0 0; font-size: 22px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+  .stay-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 14px; }
+  .stay-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 44px; font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .stay-copy { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stay-copy:active { opacity: .72; }
+  .stay-copy .i { width: 16px; height: 16px; }
+  .stay-copy-text { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+  .stay-links { display: flex; gap: 8px; }
+  .stay-links .btn { flex: 1; min-width: 0; padding: 0 10px; }
+  /* Above the link that covers the whole card. */
+  .stay-card .stay-copy, .stay-card .stay-links { position: relative; z-index: 1; }
+
+  .stay-page { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .stay-top { position: relative; }
+  .stay-page-photo { width: 100%; aspect-ratio: 4 / 3; max-height: 60dvh; }
+  .stay-page-photo > .i { width: 56px; height: 56px; }
+  .stay-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 14px 0; }
+  .stay-bar .icon-btn, .stay-edit { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(15,23,42,.2); }
+  .stay-edit { display: grid; place-items: center; min-width: 64px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .stay-edit:active { transform: scale(.96); }
+  .stay-info { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 0; }
+  .stay-info h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .stay-info p { margin: 0; overflow-wrap: anywhere; }
+  .stay-info .stay-address { margin-top: -8px; font-size: 15px; color: var(--ink-2); }
+  .stay-info .stay-links .btn { background: var(--surface); }
+  .stay-times { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+  .stay-times > div { padding: 14px 16px; }
+  .stay-times > div + div { border-left: 1px solid var(--line); }
+  .stay-times dt { font-size: 13px; color: var(--ink-3); }
+  .stay-times dd { margin: 4px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .stay-times b { display: block; font-size: 24px; line-height: 1.25; font-weight: 700; }
+  .stay-booked { font-size: 15px; color: var(--ink-2); }
+  .stay-confirmation { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border-radius: 14px; background: var(--surface); font-size: 15px; color: var(--ink-2); }
+  .stay-confirmation > span { min-width: 0; }
+  .stay-confirmation b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; }
+  .stay-confirmation .stay-copy { flex: none; }
+  .stay-note h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+  .stay-note p { font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+  @media (min-width: 768px) {
+    .stay-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 12px; max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .stay-page-photo { border-radius: 24px; max-height: calc(100dvh - 48px); }
+    .stay-info { padding-top: 6px; }
+  }
+
+  .stay-preview { width: 100%; aspect-ratio: 16 / 9; margin-top: 10px; border-radius: 14px; }
+
+  @media (prefers-color-scheme: dark) {
+    .stay-times { box-shadow: 0 0 0 1px var(--line); }
+    .stay-bar .icon-btn, .stay-edit { box-shadow: 0 0 0 1px var(--line); }
+  }
+}
+
 /* ---------- agent panel (Mac app only) ---------- */
 @layer components {
   .agent-panel { position: fixed; z-index: 35; top: 0; right: 0; bottom: 0; width: min(400px, 90vw); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-left: 1px solid var(--line); box-shadow: -12px 0 40px -16px rgba(15,23,42,.35); }

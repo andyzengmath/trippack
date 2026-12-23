@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/web/api/client';
 import { fakeApi } from './fakeApi';
@@ -87,12 +87,12 @@ describe('行程页', () => {
     expect(screen.getByText('PVG')).toBeTruthy();
   });
 
-  it('行程卡：按时间排，点一行去编辑；最后一行是添加', async () => {
+  it('行程卡：按时间排，点一行去编辑，住宿去住宿页；最后一行是添加', async () => {
     renderApp('/trips/trip1', ok());
-    const links = (await screen.findAllByRole('link')).filter((a) => a.getAttribute('href')?.includes('/itinerary/'));
+    const links = within(await screen.findByRole('region', { name: '行程' })).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/trips/trip1/itinerary/it-flight',
-      '/trips/trip1/itinerary/it-lodging',
+      '/trips/trip1/stays/it-lodging',
       '/trips/trip1/itinerary/new',
     ]);
     expect(links[0].textContent).toContain('JFK → DEN');

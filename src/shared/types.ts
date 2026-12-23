@@ -112,6 +112,10 @@ export interface ItineraryItem {
   hasKitchen: boolean | null;
   note: string;
   externalRef: string | null;
+  /** Hotel photo, an https link; the UI shows it for lodging. */
+  imageUrl: string | null;
+  phone: string;
+  website: string;
 }
 
 export interface TripItem {

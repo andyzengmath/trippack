@@ -192,6 +192,17 @@ describe('/mcp', () => {
     expect(updated.item).toMatchObject({ address: '1 Main St', hasKitchen: true, endAt: '2027-02-21T11:00:00-07:00' });
   });
 
+  it('upsert 住宿：照片、电话、网站能写入，再次导入没给就保留', async () => {
+    const { andy, token } = await connect();
+    const tripId = await newTrip(andy);
+    const stay = { type: 'lodging', title: 'Example Grand Hotel', vendor: 'Example', confirmation: 'ABC123XYZ' };
+    const media = { imageUrl: 'https://img.example.com/a.jpg', phone: '+1 303-555-0100', website: 'https://www.example.com' };
+    const first = dataOf(await call(token, 'upsert_itinerary_item', { trip_id: tripId, item: { ...stay, ...media } }));
+    expect(first).toMatchObject({ action: 'created', item: media });
+    const again = dataOf(await call(token, 'upsert_itinerary_item', { trip_id: tripId, item: { ...stay, note: '高层' } }));
+    expect(again).toMatchObject({ action: 'updated', item: { ...media, note: '高层' } });
+  });
+
   it('参数不对、超过 10 项都返回 isError，不写入', async () => {
     const { andy, token } = await connect();
     const tripId = await newTrip(andy);

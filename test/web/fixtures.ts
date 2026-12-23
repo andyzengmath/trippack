@@ -29,6 +29,9 @@ const itinerary = (tripId: string, over: Partial<ItineraryItem> & Pick<Itinerary
   hasKitchen: null,
   note: '',
   externalRef: null,
+  imageUrl: null,
+  phone: '',
+  website: '',
   ...over,
 });
 

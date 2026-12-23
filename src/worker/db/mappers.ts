@@ -115,6 +115,9 @@ export function itineraryFromRow(r: Row): ItineraryItem {
     hasKitchen: fromDbOrNull(r.has_kitchen),
     note: str(r.note),
     externalRef: strOrNull(r.external_ref),
+    imageUrl: strOrNull(r.image_url),
+    phone: str(r.phone),
+    website: str(r.website),
   };
 }
 

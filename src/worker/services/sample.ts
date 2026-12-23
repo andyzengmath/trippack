@@ -24,6 +24,9 @@ const itinerary = (partial: Partial<NewItinerary> & Pick<NewItinerary, 'type'>):
   hasKitchen: null,
   note: '',
   externalRef: null,
+  imageUrl: null,
+  phone: '',
+  website: '',
   ...partial,
 });
 

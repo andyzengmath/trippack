@@ -10,6 +10,9 @@ interface SampleIds {
   ski: string;
   home: string;
   default: string;
+  /** A stay on the ski trip with a photo, and its check-in day (YYYY-MM-DD). */
+  stay: string;
+  stayFrom: string;
   /** The seeded 常备 module. */
   coreModule: string;
   /** Token of an unused "add a device" link for the logged-in owner (viewing the page doesn't use it up). */
@@ -26,6 +29,8 @@ interface PageSpec {
   userAgent?: string;
   /** Runs before the page's own scripts, in its own browser context (e.g. a fake Mac app bridge). */
   initScript?: string;
+  /** What the page thinks the time is (the server keeps real time). */
+  now?(ids: SampleIds): string;
   /** Runs after [data-ready] appears, before the screenshot (open a sheet, scroll, …). */
   prepare?(page: Page): Promise<void>;
 }
@@ -53,6 +58,23 @@ const FAKE_AGENT_BRIDGE = `(() => {
   };
   window.webkit = { messageHandlers: { tripPackAgent: { postMessage } } };
 })();`;
+
+/** Stands in for a hotel's photo, so no run depends on another site. A bright one: the hardest case for white text. */
+const HOTEL_PHOTO_URL = 'https://hotel-photo.test/main.svg';
+const HOTEL_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<rect width="1200" height="800" fill="#F6E7D2"/><circle cx="930" cy="190" r="80" fill="#FFF7E8"/>
+<path d="M0 520 260 300l170 150 210-230 260 260 300-160v480H0z" fill="#C9D8E3"/><rect y="600" width="1200" height="200" fill="#F1F5F4"/>
+<path d="M330 250h540v400H330z" fill="#FFFDF8"/><path d="M300 215h600v45H300z" fill="#8A6B52"/>
+<g fill="#E9B872">${[0, 1, 2].flatMap((r) => [0, 1, 2, 3, 4].map((c) => `<rect x="${372 + c * 98}" y="${290 + r * 95}" width="62" height="62" rx="4"/>`)).join('')}</g>
+<path d="M560 575h80v75h-80z" fill="#8A6B52"/></svg>`;
+
+/** Lazy photos are in view and drawn (or given up on) before the picture is taken. */
+async function photosLoaded(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const photos = Array.from(document.querySelectorAll<HTMLImageElement>('.hotel-photo img'));
+    return photos.length > 0 && photos.every((img) => img.complete && img.naturalWidth > 0);
+  });
+}
 
 /** Names on no seed module or sample trip, so each trip-ski-add run shows a fresh 刚加的 row. */
 const QUICK_ADD_SNACKS = ['车厘子', '牛肉干', '巧克力', '坚果', '橘子', '饼干', '口香糖', '薯片', '果冻', '话梅', '牛轧糖', '海苔'];
@@ -96,6 +118,22 @@ const PAGES: PageSpec[] = [
       await box.fill('健');
       await dialog.getByRole('list', { name: '建议' }).waitFor();
     },
+  },
+  {
+    name: 'trip-stay',
+    caption: '住着的时候：行程页最上面是今晚的酒店，带照片、退房时间、确认号和地图 / 电话 / 网站。',
+    path: (ids) => `/trips/${ids.ski}`,
+    auth: true,
+    now: (ids) => `${ids.stayFrom}T20:00:00-07:00`,
+    prepare: photosLoaded,
+  },
+  { name: 'stay', caption: '住宿页：大照片、入住和退房、确认号可复制。宽屏左右两栏。', path: (ids) => `/trips/${ids.ski}/stays/${ids.stay}`, auth: true, prepare: photosLoaded },
+  {
+    name: 'stay-edit',
+    caption: '编辑住宿：电话、网站、照片链接和预览。',
+    path: (ids) => `/trips/${ids.ski}/itinerary/${ids.stay}`,
+    auth: true,
+    prepare: photosLoaded,
   },
   { name: 'trip-ski-edit', caption: '编辑行程：基本信息、同行的人、行程项、套用的模块、删除。', path: (ids) => `/trips/${ids.ski}/edit`, auth: true },
   { name: 'itinerary-new', caption: '添加航班：起飞 / 到达各自的当地时间和时区。', path: (ids) => `/trips/${ids.ski}/itinerary/new?type=flight`, auth: true },
@@ -165,6 +203,8 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
+const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * 86_400_000).toISOString().slice(0, 10);
+
 async function login(context: BrowserContext, base: string) {
   const res = await context.request.post(`${base}/api/dev/login`, { headers: HEADERS });
   if (!res.ok()) throw new Error(`/api/dev/login 返回 ${res.status()}（开发服务器要带 DEV_MODE=1）`);
@@ -223,7 +263,7 @@ async function main(): Promise<void> {
   await mkdir(OUT, { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   const results: Result[] = [];
-  let ids: SampleIds = { ski: '', home: '', default: '', coreModule: '', deviceInvite: '' };
+  let ids: SampleIds = { ski: '', home: '', default: '', stay: '', stayFrom: '', coreModule: '', deviceInvite: '' };
 
   async function run(spec: PageSpec, page: Page, file: string | null): Promise<string[]> {
     const failures: string[] = [];
@@ -231,6 +271,8 @@ async function main(): Promise<void> {
     page.on('console', (msg) => {
       if (msg.type() === 'error') failures.push(`控制台报错：${msg.text().slice(0, 200)}`);
     });
+    await page.route(HOTEL_PHOTO_URL, (route) => route.fulfill({ contentType: 'image/svg+xml', body: HOTEL_PHOTO }));
+    if (spec.now) await page.clock.setFixedTime(spec.now(ids));
     try {
       await page.goto(`${base}${spec.path(ids)}`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('[data-ready]', { timeout: 15_000 });
@@ -274,6 +316,30 @@ async function main(): Promise<void> {
       const res = await setup.request.post(`${base}/api/dev/sample-data`, { headers: HEADERS });
       if (!res.ok()) throw new Error(`/api/dev/sample-data 返回 ${res.status()}`);
       ids = { ...ids, ...((await res.json()) as Pick<SampleIds, 'ski' | 'home' | 'default'>) };
+      const trip = (await (await setup.request.get(`${base}/api/trips/${ids.ski}`)).json()) as { trip: { startDate: string } };
+      ids.stayFrom = trip.trip.startDate;
+      const added = await setup.request.post(`${base}/api/trips/${ids.ski}/itinerary`, {
+        headers: HEADERS,
+        data: {
+          type: 'lodging',
+          title: 'Example Grand Hotel Denver Downtown',
+          vendor: 'Citi Travel',
+          address: '1 Example St, Denver, CO 80202',
+          startAt: `${ids.stayFrom}T17:00:00-07:00`, // after the sample cabin, so this one is tonight's
+          endAt: `${addDays(ids.stayFrom, 3)}T11:00:00-07:00`,
+          startTz: 'America/Denver',
+          endTz: 'America/Denver',
+          confirmation: 'ABC123XYZ',
+          imageUrl: HOTEL_PHOTO_URL,
+          phone: '+1 303-555-0100',
+          website: 'https://www.example.com/',
+          note: '高层，安静的房间。停车在地下一层，退房前去前台盖章。',
+          externalRef: 'screenshot-stay',
+        },
+      });
+      if (!added.ok()) throw new Error(`添加示例住宿返回 ${added.status()}`);
+      const { itinerary } = (await added.json()) as { itinerary: { id: string; externalRef: string | null }[] };
+      ids.stay = itinerary.find((i) => i.externalRef === 'screenshot-stay')?.id ?? '';
       const modules = (await (await setup.request.get(`${base}/api/modules`)).json()) as { id: string; name: string }[];
       ids.coreModule = modules.find((m) => m.name === '常备')?.id ?? '';
     }

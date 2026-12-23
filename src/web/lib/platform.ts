@@ -3,6 +3,11 @@ export function isMacApp(userAgent: string = navigator.userAgent): boolean {
   return userAgent.includes('TripPackMac/');
 }
 
+/** iPhone, iPad and Mac, which have Apple Maps. Only for choosing links. */
+export function isApplePlatform(userAgent: string = navigator.userAgent): boolean {
+  return /iPhone|iPad|Macintosh/.test(userAgent);
+}
+
 /** Chat apps open links in their own web view, which can't use passkeys; QQ's marker must not match QQ 浏览器's `MQQBrowser/`. */
 const IN_APP_BROWSERS: [marker: RegExp, app: string][] = [
   [/\bwxwork\//i, '企业微信'],

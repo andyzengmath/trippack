@@ -1,6 +1,6 @@
 ---
 name: trip-prep
-description: 用 TripPack 的 MCP 工具把预订导进行程、按目的地补漏、行后复盘。用户提到 TripPack、行程清单、导入机票酒店时使用。
+description: 用 TripPack 的 MCP 工具把预订导进行程、给酒店配照片、按目的地补漏、行后复盘。用户提到 TripPack、行程清单、导入机票酒店、酒店照片时使用。
 ---
 
 # TripPack 旅行准备
@@ -42,7 +42,7 @@ TripPack 是用户自己的旅行清单 app。你通过名为 `trippack` 的 MCP
    | 预订 | type | title | 其他字段 |
    |---|---|---|---|
    | 航班 | flight | 航班号，如 `UA 1234` | 每一段一条（转机、往返都拆开）；fromPlace / toPlace 写机场代码加城市，如 `DEN 丹佛`；填 fromCountry / toCountry |
-   | 酒店、民宿 | lodging | 酒店名 | startAt 是入住，endAt 是退房；填 address；有厨房就写 `hasKitchen: true` |
+   | 酒店、民宿 | lodging | 酒店名 | startAt 是入住，endAt 是退房；填 address；有厨房就写 `hasKitchen: true`；酒店再按「四、配照片」填 imageUrl、phone、website |
    | 租车 | car | 车行名加车型 | startAt 是取车，endAt 是还车；fromPlace / toPlace 是取车、还车地点 |
    | 火车 | train | 车次 | 跟航班一样 |
    | 门票、雪票、活动 | ticket | 名称 | startAt |
@@ -88,6 +88,26 @@ TripPack 是用户自己的旅行清单 app。你通过名为 `trippack` 的 MCP
 3. **没用上的**：没有删除工具。把它们列出来，建议用户在 app 的模块里删掉。
 4. 最后总结改了哪些模块、加了什么。
 
+## 四、配照片
+
+导入酒店时，或者用户说"给酒店配上照片""配照片"之类的话时：
+
+1. 找出要配的住宿：导入时就是这次的酒店；单独做时，用 `get_trip` 找 `type` 是 lodging、没有 `imageUrl` 的。民宿（Airbnb、Vrbo）跳过。
+2. 上网找这家酒店在品牌官网上的页面（hilton.com、marriott.com、hyatt.com、ihg.com、mgmresorts.com、caesars.com 等）。
+   - 按酒店全名加地址或城市核对，同一品牌在同一城市常有好几家。
+   - 不要用订房网站、点评网站或搜索结果里的图。
+   - 搜索时只写酒店名和城市，不写确认号、姓名和入住日期。
+3. 从这个页面取三样：
+   - `imageUrl`：页面的主图（`og:image`，或者第一张大图）的完整链接；
+   - `phone`：酒店前台的电话，只留数字、空格和 `+ - ( ) .`；
+   - `website`：这个页面的链接。
+   - 链接都要 `https://` 开头。
+4. **不能确定是同一家，就三样都留空**。没有照片比配错照片好。
+5. 用 `upsert_itinerary_item` 写入：`type`、`vendor`、`confirmation`（有 `externalRef` 就带上）照抄 `get_trip` 里的那条，再加上这三样。
+   - 确认号和 `externalRef` 都没有的住宿不要写，会多出一条；请用户在 app 里把照片链接贴进「编辑」。
+   - 已经有的照片不要换，除非用户说照片不对。清掉照片只能在 app 里做。
+6. 用一张表报告：酒店、找没找到照片、来自哪个网页。
+
 ## 工具一览
 
 | 工具 | 做什么 |
@@ -95,7 +115,7 @@ TripPack 是用户自己的旅行清单 app。你通过名为 `trippack` 的 MCP
 | `list_trips` | 列出行程，可以按日期 `from` / `to` 过滤 |
 | `get_trip` | 读一趟行程的全部内容 |
 | `create_trip` / `update_trip` | 新建、修改行程（名称、日期、目的地、同行的人） |
-| `upsert_itinerary_item` | 添加或更新行程项（航班、住宿、租车等），按确认号去重 |
+| `upsert_itinerary_item` | 添加或更新行程项（航班、住宿、租车等），按确认号去重；住宿可以带照片、电话、官网 |
 | `add_items` / `update_item` / `set_check` | 加清单项、改清单项、打勾 |
 | `list_modules` / `get_module` | 看模块 |
 | `upsert_module` / `add_module_items` | 新建或修改模块、往模块里加东西 |

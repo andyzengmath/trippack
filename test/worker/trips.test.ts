@@ -134,6 +134,22 @@ describe('trips api', () => {
     expect(t.days).toBe(1);
   });
 
+  it('住宿的照片、电话、网站：能存、能改、能清掉', async () => {
+    const api = await ownerClient(app);
+    const t = await (
+      await api.post('/api/trips', { name: 'Denver', startDate: '2027-02-13', endDate: '2027-02-16', travelers: [{ name: 'Andy' }] })
+    ).json<TripDetail>();
+    const media = { imageUrl: 'https://img.example.com/a.jpg', phone: '+1 303-555-0100', website: 'https://www.example.com' };
+    const added = await (
+      await api.post(`/api/trips/${t.trip.id}/itinerary`, { type: 'lodging', title: 'Example Grand Hotel', ...media })
+    ).json<TripDetail>();
+    expect(added.itinerary[0]).toMatchObject(media);
+    const { id } = added.itinerary[0];
+    const patched = await (await api.patch(`/api/itinerary/${id}`, { imageUrl: null, phone: '+1 303-555-0199' })).json<TripDetail>();
+    expect(patched.itinerary[0]).toMatchObject({ imageUrl: null, phone: '+1 303-555-0199', website: media.website });
+    expect((await api.patch(`/api/itinerary/${id}`, { imageUrl: 'http://img.example.com/a.jpg' })).status).toBe(400);
+  });
+
   it('行程项的时间没有偏移返回 400；结束早于开始返回 400', async () => {
     const { api, me } = await login();
     const t = await createSki(api, me);

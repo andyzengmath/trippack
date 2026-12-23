@@ -27,6 +27,23 @@ describe('backup', () => {
     expect(strip(await api.json<ExportDoc>('/api/export'))).toEqual(strip(before));
   });
 
+  it('备份带着住宿的照片、电话、网站；没有这几项的旧备份也能导入', async () => {
+    const api = await ownerClient(app);
+    const { ski } = await (await api.post('/api/dev/sample-data')).json<{ ski: string }>();
+    const media = { imageUrl: 'https://img.example.com/a.jpg', phone: '+1 303-555-0100', website: 'https://www.example.com' };
+    await api.post(`/api/trips/${ski}/itinerary`, { type: 'lodging', title: 'Example Grand Hotel', ...media });
+    const doc = await api.json<ExportDoc>('/api/export');
+    const stayIn = (d: ExportDoc) => d.trips.flatMap((t) => t.itinerary).find((i) => i.title === 'Example Grand Hotel');
+    expect(stayIn(doc)).toMatchObject(media);
+    expect((await api.post('/api/import', doc)).status).toBe(200);
+    expect(stayIn(await api.json<ExportDoc>('/api/export'))).toMatchObject(media);
+
+    const old = structuredClone(doc) as any;
+    for (const t of old.trips) for (const i of t.itinerary) for (const k of Object.keys(media)) delete i[k];
+    expect((await api.post('/api/import', old)).status).toBe(200);
+    expect(stayIn(await api.json<ExportDoc>('/api/export'))).toMatchObject({ imageUrl: null, phone: '', website: '' });
+  });
+
   it('坏文件返回 400，原数据一字不差', async () => {
     const api = await ownerClient(app);
     await api.post('/api/dev/sample-data');

@@ -197,7 +197,7 @@ export const TOOLS: McpTool[] = [
   tool({
     name: 'upsert_itinerary_item',
     description:
-      '添加或更新一个行程项（航班、住宿、租车、火车、门票等）。先按 externalRef 找，再按「type + vendor + confirmation」找已有的同一条（航班、火车还要出发地、到达地相同，因为往返各段共用一个确认号）：找到就更新，只改给了值的字段；找不到就新建。所以重复导入不会多出来。时间写成带时区偏移的 ISO 8601，并填 IANA 时区 startTz / endTz。',
+      '添加或更新一个行程项（航班、住宿、租车、火车、门票等）。先按 externalRef 找，再按「type + vendor + confirmation」找已有的同一条（航班、火车还要出发地、到达地相同，因为往返各段共用一个确认号）：找到就更新，只改给了值的字段；找不到就新建。所以重复导入不会多出来。时间写成带时区偏移的 ISO 8601，并填 IANA 时区 startTz / endTz。住宿可以带酒店照片 imageUrl、电话 phone、官网 website（链接都要 https）。',
     input: z.object({ trip_id: id, item: ItineraryInput }),
     async run({ trip_id, item }, call) {
       const before = await api<TripDetail>(call, 'GET', `/api/trips/${enc(trip_id)}`);

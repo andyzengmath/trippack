@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inAppBrowserName, isMacApp, parseInviteToken } from '../../src/web/lib/platform';
+import { inAppBrowserName, isApplePlatform, isMacApp, parseInviteToken } from '../../src/web/lib/platform';
 import { MAC_UA, WECHAT_UA } from './fixtures';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
@@ -63,5 +63,14 @@ describe('inAppBrowserName', () => {
       MAC_UA,
     ])
       expect(inAppBrowserName(ua)).toBeNull();
+  });
+});
+
+describe('isApplePlatform', () => {
+  it('iPhone、iPad、Mac 和 Mac 版是；安卓、Windows 不是', () => {
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Version/19.0 Mobile/15E148 Safari/604.1';
+    const android = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+    const windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+    expect([iphone, MAC_UA, android, windows].map((ua) => isApplePlatform(ua))).toEqual([true, true, false, false]);
   });
 });

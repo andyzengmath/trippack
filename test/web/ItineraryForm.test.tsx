@@ -83,4 +83,56 @@ describe('行程项表单', () => {
       ),
     );
   });
+
+  it('住宿：照片链接、电话、网站一起保存', async () => {
+    const api = formApi();
+    renderApp('/trips/trip1/itinerary/new?type=lodging', api);
+    fireEvent.change(await screen.findByLabelText('照片链接'), { target: { value: ' https://img.example.com/a.jpg ' } });
+    fireEvent.change(screen.getByLabelText('电话'), { target: { value: '+1 303-555-0100' } });
+    fireEvent.change(screen.getByLabelText('网站'), { target: { value: 'https://www.example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(api.addItinerary).toHaveBeenCalledWith(
+        'trip1',
+        expect.objectContaining({ imageUrl: 'https://img.example.com/a.jpg', phone: '+1 303-555-0100', website: 'https://www.example.com' }),
+      ),
+    );
+  });
+
+  it('照片链接：能预览；打不开就说明', async () => {
+    renderApp('/trips/trip1/itinerary/new?type=lodging', formApi());
+    const field = await screen.findByLabelText('照片链接');
+    expect(screen.queryByRole('img', { name: '照片预览' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'https://img.example.com/page.html' } });
+    fireEvent.error(screen.getByRole('img', { name: '照片预览' }));
+    expect(screen.getByText('这个链接打不开图片')).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'https://img.example.com/a.jpg' } });
+    expect(screen.queryByText('这个链接打不开图片')).toBeNull();
+    expect((screen.getByRole('img', { name: '照片预览' }) as HTMLImageElement).src).toBe('https://img.example.com/a.jpg');
+  });
+
+  it('链接和电话写得不对：各自提示，不保存', async () => {
+    const api = formApi();
+    renderApp('/trips/trip1/itinerary/new?type=lodging', api);
+    fireEvent.change(await screen.findByLabelText('照片链接'), { target: { value: 'http://img.example.com/a.jpg' } });
+    fireEvent.change(screen.getByLabelText('电话'), { target: { value: '打前台' } });
+    fireEvent.change(screen.getByLabelText('网站'), { target: { value: 'www.example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(await screen.findAllByText('要用 https:// 开头的链接')).toHaveLength(2);
+    expect(screen.getByText('电话只能有数字、空格和 + - ( ) .')).toBeTruthy();
+    expect(api.addItinerary).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('电话')));
+  });
+
+  it('删除住宿后撤销：照片、电话、网站也回来', async () => {
+    const d = skiDetail();
+    const media = { imageUrl: 'https://img.example.com/a.jpg', phone: '+1 303-555-0100', website: 'https://www.example.com' };
+    Object.assign(d.itinerary.find((i) => i.id === 'it-lodging')!, media);
+    const api = fakeApi({ getTrip: vi.fn(async () => d), addItinerary: vi.fn(async () => d), deleteItinerary: vi.fn(async () => d) });
+    const { router } = renderApp('/trips/trip1/itinerary/it-lodging', api);
+    fireEvent.click(await screen.findByRole('button', { name: '删除' }));
+    fireEvent.click(await screen.findByRole('button', { name: '撤销' }));
+    await waitFor(() => expect(api.addItinerary).toHaveBeenCalledWith('trip1', expect.objectContaining(media)));
+    expect(router.state.location.pathname).toBe('/trips/trip1');
+  });
 });

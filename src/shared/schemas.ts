@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_CATEGORIES, normalizeName } from './categories';
+import { HTTPS_URL, IMAGE_URL_MAX, PHONE_CHARS, PHONE_MAX, WEBSITE_MAX } from './links';
 import { END_BEFORE_START, END_TIME_BEFORE_START } from './messages';
 import { isValidDate } from './quantity';
 import { ISO_WITH_OFFSET, isValidTimeZone } from './time';
@@ -197,6 +198,9 @@ const itineraryFields = {
   hasKitchen: z.boolean().nullable(),
   note: z.string().trim().max(500),
   externalRef: z.string().trim().min(1).max(120).nullable(),
+  imageUrl: z.string().trim().max(IMAGE_URL_MAX).regex(HTTPS_URL).nullable(),
+  phone: z.string().trim().max(PHONE_MAX).regex(PHONE_CHARS),
+  website: z.union([z.literal(''), z.string().trim().max(WEBSITE_MAX).regex(HTTPS_URL)]),
 };
 
 export const endsAfterStart = (v: { startAt?: string | null; endAt?: string | null }) =>
@@ -220,6 +224,9 @@ export const ItineraryInput = z
     hasKitchen: itineraryFields.hasKitchen.default(null),
     note: itineraryFields.note.default(''),
     externalRef: itineraryFields.externalRef.default(null),
+    imageUrl: itineraryFields.imageUrl.default(null),
+    phone: itineraryFields.phone.default(''),
+    website: itineraryFields.website.default(''),
   })
   .refine(endsAfterStart, { message: END_TIME_BEFORE_START, path: ['endAt'] });
 export type ItineraryInput = z.infer<typeof ItineraryInput>;
@@ -365,6 +372,10 @@ const ExportTripBundle = z.strictObject({
         hasKitchen: z.boolean().nullable(),
         note: z.string().max(500),
         externalRef: z.string().max(120).nullable(),
+        // Backups made before these existed don't have them.
+        imageUrl: itineraryFields.imageUrl.default(null),
+        phone: itineraryFields.phone.default(''),
+        website: itineraryFields.website.default(''),
       }),
     )
     .max(200),

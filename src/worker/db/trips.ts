@@ -83,6 +83,9 @@ const ITINERARY_COLUMNS: ColumnMap<Omit<ItineraryItem, 'id' | 'tripId'>> = {
   hasKitchen: ['has_kitchen', toDbOrNull],
   note: ['note'],
   externalRef: ['external_ref'],
+  imageUrl: ['image_url'],
+  phone: ['phone'],
+  website: ['website'],
 };
 
 const TRIP_ITEM_COLUMNS: ColumnMap<Omit<TripItem, 'id' | 'tripId'>> = {
@@ -155,8 +158,9 @@ export function insertItineraryStmt(db: D1Database, it: ItineraryItem, now: stri
   return db
     .prepare(
       `INSERT INTO itinerary_items (id, trip_id, type, title, start_at, end_at, start_tz, end_tz, from_place, to_place,
-         from_country, to_country, address, vendor, confirmation, traveler_ids, has_kitchen, note, external_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         from_country, to_country, address, vendor, confirmation, traveler_ids, has_kitchen, note, external_ref,
+         image_url, phone, website, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       it.id,
@@ -178,6 +182,9 @@ export function insertItineraryStmt(db: D1Database, it: ItineraryItem, now: stri
       toDbOrNull(it.hasKitchen),
       it.note,
       it.externalRef,
+      it.imageUrl,
+      it.phone,
+      it.website,
       now,
       now,
     );
